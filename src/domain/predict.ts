@@ -55,15 +55,15 @@ export function predict(book: { genre: Genre; authors: readonly string[] }, rate
   const sameGenre = rated.filter((r) => r.genre === book.genre).map((r) => r.score);
   const genreEstimate = (sameGenre.reduce((a, b) => a + b, 0) + GENRE_PRIOR * base) / (sameGenre.length + GENRE_PRIOR);
 
-  // Quiz: ogni "lo leggerei" vale +0,5, ogni scarto −0,5 (al massimo ±1,5), e pesa meno man mano che si vota.
+  // Quiz: ogni "lo leggerei" vale +0,5, ogni scarto −0,5 (al massimo ±1), e pesa meno man mano che si vota.
   const liked = quiz?.liked[book.genre] ?? 0;
   const rejected = quiz?.rejected[book.genre] ?? 0;
-  const quizShift = Math.max(-1.5, Math.min(1.5, 0.5 * liked - 0.5 * rejected)) * (GENRE_PRIOR / (sameGenre.length + GENRE_PRIOR));
+  const quizShift = Math.max(-1, Math.min(1, 0.5 * liked - 0.5 * rejected)) * (GENRE_PRIOR / (sameGenre.length + GENRE_PRIOR));
 
   let value = genreEstimate + quizShift;
   let reason: PredictionReason;
   if (sameGenre.length > 0) reason = { kind: "genere", genre: book.genre, count: sameGenre.length };
-  else if (liked + rejected > 0) reason = { kind: "quiz", genre: book.genre };
+  else if (liked + rejected > 0) reason = { kind: "quiz", genre: book.genre, count: liked - rejected };
   else if (rated.length > 0) reason = { kind: "media", count: rated.length };
   else reason = { kind: "nuovo" };
 

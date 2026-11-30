@@ -11,10 +11,16 @@ export async function createProfile(tx: UserTx, u: { id: string; name: string; e
   const existing = await tx.select().from(profiles).where(eq(profiles.userId, u.id));
   if (existing[0]) return existing[0];
   const base = baseHandle(u.name, u.email);
-  const taken = new Set((await tx.select({ h: profiles.handle }).from(profiles).where(like(profiles.handle, `${base}%`))).map((r) => r.h));
-  const [row] = await tx
-    .insert(profiles)
-    .values({ userId: u.id, handle: freeHandle(base, taken), displayName: u.name || base, avatarUrl: u.image ?? null })
-    .returning();
-  return row;
+  // Due richieste in parallelo (layout e pagina) possono creare lo stesso profilo:
+  // si inserisce "se non c'è" e si rilegge; se l'handle è stato preso nel frattempo si prova il successivo.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const taken = new Set((await tx.select({ h: profiles.handle }).from(profiles).where(like(profiles.handle, `${base}%`))).map((r) => r.h));
+    await tx
+      .insert(profiles)
+      .values({ userId: u.id, handle: freeHandle(base, taken), displayName: u.name || base, avatarUrl: u.image ?? null })
+      .onConflictDoNothing();
+    const [row] = await tx.select().from(profiles).where(eq(profiles.userId, u.id));
+    if (row) return row;
+  }
+  throw new Error("Profilo non creato");
 }

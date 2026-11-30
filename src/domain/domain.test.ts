@@ -150,3 +150,15 @@ describe("lingue e date", () => {
     expect(g.undated).toHaveLength(1);
   });
 });
+
+import { wallpaperGrid } from "./wallpaper";
+describe("sfondo", () => {
+  it("le copertine stanno tutte nello schermo", () => {
+    for (const n of [1, 5, 24, 80, 200]) {
+      const g = wallpaperGrid(n, 1179, 1900);
+      expect(g.cols * g.rows).toBeGreaterThanOrEqual(n);
+      expect(g.rows * (g.coverHeight + 12)).toBeLessThanOrEqual(1900);
+    }
+    expect(wallpaperGrid(1, 1179, 1900).cols).toBe(1);
+  });
+});

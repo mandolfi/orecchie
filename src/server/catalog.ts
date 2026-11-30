@@ -118,34 +118,45 @@ export async function findBook(tx: UserTx, title: string, author: string, langs:
   return results.find((b) => dedupeKey(b).split("|")[1] === want) ?? results[0] ?? null;
 }
 
-/** Il libro corrispondente a un titolo del quiz, nella lingua indicata (cercato una volta sola). */
-export async function resolveSeed(tx: UserTx, seed: Seed, lang: "it" | "en" | "de"): Promise<Book | null> {
+/**
+ * Il libro corrispondente a un titolo del quiz, nella lingua indicata. Si cerca nel catalogo una volta;
+ * se il catalogo non risponde si crea una scheda senza copertina, che verrà completata al prossimo tentativo.
+ */
+export async function resolveSeed(tx: UserTx, seed: Seed, lang: "it" | "en" | "de"): Promise<Book> {
   const seedKey = `${seed.key}:${lang}`;
   const [cached] = await tx
     .select({ book: books })
     .from(seedBooks)
     .innerJoin(books, eq(books.id, seedBooks.bookId))
     .where(eq(seedBooks.seedKey, seedKey));
-  if (cached) return cached.book;
+  if (cached?.book.coverUrl) return cached.book;
+
   const title = seed.title[lang];
   const q = process.env.GOOGLE_BOOKS_API_KEY ? `intitle:${title} inauthor:${seed.author}` : `${title} ${seed.author}`;
-  let found: CatalogBook[] = [];
-  try {
-    const settled = await Promise.allSettled([searchGoogle(q, lang, 5), searchOpenLibrary(q, [lang], 5)]);
-    found = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
-  } catch {
-    found = [];
-  }
+  const settled = await Promise.allSettled([searchGoogle(q, lang, 5), searchOpenLibrary(q, [lang], 5)]);
+  const found = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const lastName = dedupeKey({ title, authors: [seed.author] }).split("|")[1];
+  const sameAuthor = (b: CatalogBook) => dedupeKey(b).split("|")[1] === lastName;
   const best =
-    found.find((b) => b.coverUrl && b.language === lang && dedupeKey(b).split("|")[1] === lastName) ??
-    found.find((b) => b.coverUrl && dedupeKey(b).split("|")[1] === lastName) ??
-    found.find((b) => dedupeKey(b).split("|")[1] === lastName);
-  if (!best) return null;
+    found.find((b) => b.coverUrl && b.language === lang && sameAuthor(b)) ?? found.find((b) => b.coverUrl && sameAuthor(b));
+
+  if (!best) {
+    if (cached) return cached.book;
+    // Catalogo muto: scheda minima, così il libro può comunque finire nella libreria.
+    const [row] = await tx
+      .insert(books)
+      .values({ source: "seed", sourceId: seedKey, title, authors: [seed.author], genre: seed.genre, language: lang })
+      .onConflictDoUpdate({ target: [books.source, books.sourceId], set: { title } })
+      .returning();
+    await tx.insert(seedBooks).values({ seedKey, bookId: row.id }).onConflictDoNothing();
+    return row;
+  }
   // Il genere del quiz è affidabile: ha la precedenza su quello dedotto dalle categorie.
   const [row] = await saveBooks(tx, [{ ...best, genre: seed.genre }]);
-  if (!row) return null;
-  await tx.insert(seedBooks).values({ seedKey, bookId: row.id }).onConflictDoNothing();
+  await tx
+    .insert(seedBooks)
+    .values({ seedKey, bookId: row.id })
+    .onConflictDoUpdate({ target: seedBooks.seedKey, set: { bookId: row.id } });
   return row;
 }
 

@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F6F1E7;
+  --color-card: #FFFDF8;
+  --color-sunken: #EDE6D8;
+  --color-line: #E2D9C8;
+  --color-ink: #1F1A17;
+  --color-ink-soft: #3D3530;
+  --color-muted: #6B6159;
+  --color-ribbon: #B23A2B;
+  --color-ribbon-strong: #8E2A1E;
+  --color-ribbon-soft: #F7E3DC;
+  --color-moss: #3F6E5A;
+  --color-moss-soft: #E3EEE7;
+  --color-gold: #B7872A;
+  --color-gold-soft: #F6ECD5;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Spazio sotto il contenuto per la barra di navigazione del telefono. */
+.pb-nav {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .pb-nav {
+    padding-bottom: 3rem;
+  }
+}
+
+.cover-shadow {
+  box-shadow:
+    0 1px 2px rgb(31 26 23 / 0.12),
+    0 6px 16px -6px rgb(31 26 23 / 0.35);
+}
+
+@keyframes pop {
+  0% { transform: scale(0.96); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop {
+  animation: pop 180ms ease-out;
+}
