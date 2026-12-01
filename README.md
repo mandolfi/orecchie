@@ -20,7 +20,7 @@ Next.js 16 · Drizzle + Neon Postgres (row-level security) · Better Auth (Googl
 | --- | --- | --- |
 | `DATABASE_URL` | sì | Arriva dall'integrazione Neon di Vercel. |
 | `BETTER_AUTH_SECRET` | sì | Stringa casuale lunga. |
-| `BETTER_AUTH_URL` | sì in produzione | Es. `https://orecchie.vercel.app` (dev'essere l'indirizzo registrato su Google). |
+| `BETTER_AUTH_URL` | sì in produzione | Es. `https://orecchie-jtqy.vercel.app` (dev'essere l'indirizzo registrato su Google). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | sì | Client OAuth Google; indirizzo di ritorno `${BETTER_AUTH_URL}/api/auth/callback/google`. |
 | `GOOGLE_BOOKS_API_KEY` | consigliata | Senza chiave si usa solo Open Library (copertine meno belle). |
 | `AI_MODEL` | no | Default `anthropic/claude-sonnet-5.5`. Su Vercel l'AI Gateway si autentica da solo (OIDC); in locale serve `AI_GATEWAY_API_KEY`. |
