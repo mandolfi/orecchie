@@ -6,6 +6,7 @@ import { ScoreBadge } from "@/components/score";
 import { MOODS } from "@/domain/emotions";
 import { SEED_BY_KEY, seedTitle } from "@/domain/seeds";
 import { getT } from "@/i18n/server";
+import { landingCovers } from "@/server/landing";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -43,7 +44,11 @@ const FEATURES = [
 
 export default async function LandingPage() {
   const { t, locale } = await getT();
-  const wall = WALL.map(([key, score]) => ({ seed: SEED_BY_KEY.get(key)!, score }));
+  const covers = await landingCovers(
+    WALL.map(([key]) => key),
+    locale,
+  ).catch(() => new Map<string, string>());
+  const wall = WALL.map(([key, score]) => ({ seed: SEED_BY_KEY.get(key)!, score, cover: covers.get(key) ?? null }));
 
   return (
     <div className="overflow-x-hidden">
@@ -80,9 +85,9 @@ export default async function LandingPage() {
         {/* Muro dimostrativo con una recensione in primo piano */}
         <div className="relative">
           <div className="grid rotate-[-3deg] grid-cols-4 gap-3 rounded-3xl bg-ink p-5 shadow-2xl sm:gap-4 sm:p-6">
-            {wall.map(({ seed, score }) => (
+            {wall.map(({ seed, score, cover }) => (
               <div key={seed.key} className="relative">
-                <Cover title={seedTitle(seed, locale)} author={seed.author} genre={seed.genre} size="fill" />
+                <Cover title={seedTitle(seed, locale)} author={seed.author} genre={seed.genre} url={cover} size="fill" />
                 <span className="absolute -right-1.5 -top-1.5">
                   <ScoreBadge value={score} size="sm" />
                 </span>
