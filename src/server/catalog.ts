@@ -134,6 +134,7 @@ export async function resolveSeed(tx: UserTx, seed: Seed, lang: "it" | "en" | "d
   const title = seed.title[lang];
   const q = process.env.GOOGLE_BOOKS_API_KEY ? `intitle:${title} inauthor:${seed.author}` : `${title} ${seed.author}`;
   const settled = await Promise.allSettled([searchGoogle(q, lang, 5), searchOpenLibrary(q, [lang], 5)]);
+  for (const r of settled) if (r.status === "rejected") console.warn(`Copertina ${seedKey}: catalogo in errore`, String(r.reason));
   const found = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const lastName = dedupeKey({ title, authors: [seed.author] }).split("|")[1];
   const sameAuthor = (b: CatalogBook) => dedupeKey(b).split("|")[1] === lastName;
@@ -141,6 +142,7 @@ export async function resolveSeed(tx: UserTx, seed: Seed, lang: "it" | "en" | "d
     found.find((b) => b.coverUrl && b.language === lang && sameAuthor(b)) ?? found.find((b) => b.coverUrl && sameAuthor(b));
 
   if (!best) {
+    console.warn(`Copertina ${seedKey}: nessun risultato con copertina (${found.length} risultati)`);
     if (cached) return cached.book;
     // Catalogo muto: scheda minima, così il libro può comunque finire nella libreria.
     const [row] = await tx

@@ -10,8 +10,7 @@ import { resolveSeed } from "./catalog";
 /*
  * Copertine vere per la pagina di presentazione. Si leggono dal database (tabelle condivise, senza RLS):
  * i libri del quiz vengono cercati nel catalogo una volta sola e restano salvati.
- * Quelle che mancano si cercano dopo aver risposto (after), così la pagina non aspetta il catalogo
- * e chi arriva dopo le trova già pronte.
+ * Quelle che mancano si cercano subito (al massimo 4 secondi di attesa) e restano salvate.
  */
 export async function landingCovers(keys: readonly string[], lang: "it" | "en" | "de"): Promise<Map<string, string>> {
   const db = getDb();
@@ -26,13 +25,22 @@ export async function landingCovers(keys: readonly string[], lang: "it" | "en" |
 
   const missing = keys.filter((k) => !covers.has(k));
   if (missing.length > 0) {
-    after(async () => {
-      for (const key of missing) {
+    // Si cercano in parallelo, ma la pagina aspetta al massimo qualche secondo:
+    // quelle che arrivano tardi finiscono comunque nel database per la prossima visita.
+    const work = Promise.all(
+      missing.map(async (key) => {
         const seed = SEED_BY_KEY.get(key);
-        if (!seed) continue;
-        await db.transaction((tx) => resolveSeed(tx as unknown as UserTx, seed, lang)).catch((e) => console.error("Copertina non trovata", key, e));
-      }
-    });
+        if (!seed) return;
+        try {
+          const book = await db.transaction((tx) => resolveSeed(tx as unknown as UserTx, seed, lang));
+          if (book.coverUrl) covers.set(key, book.coverUrl);
+        } catch (e) {
+          console.error(`Copertina ${key}:${lang} non trovata`, e);
+        }
+      }),
+    );
+    after(() => work);
+    await Promise.race([work, new Promise((r) => setTimeout(r, 4000))]);
   }
   return covers;
 }
