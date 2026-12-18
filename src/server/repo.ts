@@ -37,6 +37,16 @@ export async function updateProfile(tx: UserTx, userId: string, patch: Partial<O
   if (patch.handle) {
     const other = await getProfileByHandle(tx, patch.handle);
     if (other && other.userId !== userId) throw new UserError("errors.handleTaken");
+    // Il @nome è anche il nome utente per entrare con la password: restano uguali.
+    const [clash] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(and(eq(user.username, patch.handle), ne(user.id, userId)));
+    if (clash) throw new UserError("errors.handleTaken");
+    await tx
+      .update(user)
+      .set({ username: patch.handle, displayUsername: patch.handle })
+      .where(and(eq(user.id, userId), isNotNull(user.username)));
   }
   await tx.update(profiles).set(patch).where(eq(profiles.userId, userId));
 }

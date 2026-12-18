@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, createUser } from "./helpers/test-db";
 import { withUser } from "@/db/with-user";
-import { books, shelf } from "@/db/schema";
+import { books, shelf, user } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import * as repo from "@/server/repo";
 import { createProfile } from "@/server/profile";
 import { saveBooks, saveManualBook } from "@/server/catalog";
@@ -122,5 +123,27 @@ describe("scaffale, sfida e amici", () => {
     });
     // Gli altri non vedono i consigli di Luca.
     expect(await withUser(db, "anna", (tx) => repo.activeRecommendations(tx, "luca"))).toEqual([]);
+  });
+});
+
+describe("nome utente e @nome restano allineati", () => {
+  it("cambiare il @nome cambia anche il nome utente per la password; i doppioni sono rifiutati", async () => {
+    const { db } = await createTestDb();
+    await db.insert(user).values([
+      { id: "p1", name: "Paola", email: "p1@example.com", username: "paola", displayUsername: "paola" },
+      { id: "g1", name: "Gianni", email: "g1@example.com" },
+    ]);
+    const p = await withUser(db, "p1", (tx) => createProfile(tx, { id: "p1", name: "Paola", email: "p1@example.com", username: "paola" }));
+    expect(p.handle).toBe("paola");
+    await withUser(db, "g1", (tx) => createProfile(tx, { id: "g1", name: "Gianni", email: "g1@example.com" }));
+
+    await withUser(db, "p1", (tx) => repo.updateProfile(tx, "p1", { handle: "paola_legge" }));
+    const [row] = await db.select().from(user).where(eq(user.id, "p1"));
+    expect(row.username).toBe("paola_legge");
+    // Chi entra con Google non ha nome utente: cambiare il @nome non ne crea uno.
+    await withUser(db, "g1", (tx) => repo.updateProfile(tx, "g1", { handle: "gianni_g" }));
+    const [g] = await db.select().from(user).where(eq(user.id, "g1"));
+    expect(g.username).toBeNull();
+    await expect(withUser(db, "g1", (tx) => repo.updateProfile(tx, "g1", { handle: "paola_legge" }))).rejects.toThrow("errors.handleTaken");
   });
 });
