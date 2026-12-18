@@ -1,17 +1,41 @@
+import nodemailer from "nodemailer";
+
 /*
- * Invio delle email con Resend (API HTTP, niente SDK). Serve solo per il recupero password.
- * Senza RESEND_API_KEY e MAIL_FROM il recupero password è nascosto nell'interfaccia.
+ * Invio delle email (serve solo per il recupero password). Due modi, il primo configurato vince:
+ *  - SMTP (es. un account Gmail con "password per le app"): SMTP_USER, SMTP_PASS, facoltativi SMTP_HOST/SMTP_PORT
+ *    (default Gmail) e MAIL_FROM (default: SMTP_USER);
+ *  - Resend (serve un dominio verificato): RESEND_API_KEY e MAIL_FROM.
+ * Senza nessuno dei due il recupero password è nascosto nell'interfaccia.
  */
 
-export function mailConfigured(): boolean {
+type Mail = { to: string; subject: string; html: string; text: string };
+
+function smtpConfigured() {
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+function resendConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 }
 
-export async function sendMail(email: { to: string; subject: string; html: string; text: string }): Promise<void> {
-  if (!mailConfigured()) {
-    console.log(`[email simulata] a ${email.to.replace(/(.).*@/, "$1…@")}: ${email.subject}`);
-    return;
-  }
+export function mailConfigured(): boolean {
+  return smtpConfigured() || resendConfigured();
+}
+
+let transport: ReturnType<typeof nodemailer.createTransport> | undefined;
+
+async function sendSmtp(email: Mail) {
+  const port = Number(process.env.SMTP_PORT ?? 465);
+  transport ??= nodemailer.createTransport({
+    host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS?.replace(/\s+/g, "") },
+  });
+  const from = process.env.MAIL_FROM ?? `Orecchie <${process.env.SMTP_USER}>`;
+  await transport.sendMail({ from, to: email.to, subject: email.subject, html: email.html, text: email.text });
+}
+
+async function sendResend(email: Mail) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -19,6 +43,12 @@ export async function sendMail(email: { to: string; subject: string; html: strin
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) throw new Error(`Resend: ${res.status} ${await res.text().catch(() => "")}`);
+}
+
+export async function sendMail(email: Mail): Promise<void> {
+  if (smtpConfigured()) return sendSmtp(email);
+  if (resendConfigured()) return sendResend(email);
+  console.log(`[email simulata] a ${email.to.replace(/(.).*@/, "$1…@")}: ${email.subject}`);
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

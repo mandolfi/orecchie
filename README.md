@@ -23,6 +23,8 @@ Next.js 16 · Drizzle + Neon Postgres (row-level security) · Better Auth (Googl
 | `BETTER_AUTH_URL` | sì in produzione | Es. `https://orecchie-jtqy.vercel.app` (dev'essere l'indirizzo registrato su Google). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | sì | Client OAuth Google; indirizzo di ritorno `${BETTER_AUTH_URL}/api/auth/callback/google`. |
 | `GOOGLE_BOOKS_API_KEY` | consigliata | Senza chiave si usa solo Open Library (copertine meno belle). |
+| `SMTP_USER`, `SMTP_PASS` | no | Recupero password via SMTP (default Gmail: indirizzo e "password per le app"). Facoltativi `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`. |
+| `RESEND_API_KEY`, `MAIL_FROM` | no | In alternativa a SMTP, con un dominio verificato su Resend. Senza email, "Password dimenticata?" non compare. |
 | `AI_MODEL` | no | Default `anthropic/claude-sonnet-5.5`. Su Vercel l'AI Gateway si autentica da solo (OIDC); in locale serve `AI_GATEWAY_API_KEY`. |
 
 ## Sviluppo
