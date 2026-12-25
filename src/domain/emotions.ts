@@ -90,3 +90,8 @@ export function emotionsFor(genre: Genre): Emotion[] {
 
 /** Le faccine della reazione a caldo, da 1 (😖) a 5 (😍). */
 export const MOODS = ["😖", "😕", "😐", "🙂", "😍"] as const;
+
+/** Faccina dedotta dal voto, per le recensioni veloci (solo voto): 1–2 😖 … 9–10 😍. */
+export function moodFromScore(score: number): number {
+  return Math.min(5, Math.max(1, Math.ceil(score / 2)));
+}

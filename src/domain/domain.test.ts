@@ -162,3 +162,10 @@ describe("sfondo", () => {
     expect(wallpaperGrid(1, 1179, 1900).cols).toBe(1);
   });
 });
+
+import { moodFromScore } from "./emotions";
+describe("faccina dal voto", () => {
+  it("1–2 😖 … 9–10 😍", () => {
+    expect([1, 2, 3, 5, 7, 8, 9, 10].map(moodFromScore)).toEqual([1, 1, 2, 3, 4, 4, 5, 5]);
+  });
+});

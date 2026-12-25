@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useT } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/t";
+import { NavHistory } from "./nav-history";
 import { CalendarIcon, DuelIcon, GearIcon, HeartIcon, HomeIcon, MenuIcon, PeopleIcon, PlusIcon, ShelfIcon, SparkIcon } from "./icons";
 
 type Item = { href: string; label: MessageKey; icon: (p: { className?: string }) => ReactNode; match: string[] };
@@ -52,6 +53,7 @@ export function AppShell({ children, userName, avatarUrl }: { children: ReactNod
 
   return (
     <div className="min-h-screen">
+      <NavHistory />
       <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight">

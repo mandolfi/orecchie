@@ -88,13 +88,16 @@ export async function searchBooks(query: string): Promise<ActionResult<SearchHit
   );
 }
 
-export async function addBook(input: { bookId: string; status: repo.ShelfStatus }): Promise<ActionResult<{ shelfId: string }>> {
-  return run(() =>
-    asUser(async ({ tx, userId, today }) => {
-      const v = z.object({ bookId: id, status }).parse(input);
-      const row = await repo.addToShelf(tx, userId, v.bookId, { status: v.status, startedOn: today, finishedOn: null });
-      return { shelfId: row.id };
-    }),
+/** stay: l'utente resta sulla pagina (es. i consigli), quindi non serve ridisegnarla. */
+export async function addBook(input: { bookId: string; status: repo.ShelfStatus; stay?: boolean }): Promise<ActionResult<{ shelfId: string }>> {
+  return run(
+    () =>
+      asUser(async ({ tx, userId, today }) => {
+        const v = z.object({ bookId: id, status }).parse(input);
+        const row = await repo.addToShelf(tx, userId, v.bookId, { status: v.status, startedOn: today, finishedOn: null });
+        return { shelfId: row.id };
+      }),
+    { refresh: !input.stay },
   );
 }
 
@@ -115,6 +118,73 @@ export async function addManualBook(input: z.input<typeof manualSchema>): Promis
       return { shelfId: row.id };
     }),
   );
+}
+
+/**
+ * Voto veloce: il libro va tra i Letti con il solo voto (faccina dedotta, senza data).
+ * Se è già in libreria (da leggere o in lettura) si recensisce quello.
+ */
+export async function quickRead(input: { bookId: string; score: number }): Promise<ActionResult<{ shelfId: string }>> {
+  return run(
+    () =>
+      asUser(async ({ tx, userId, now }) => {
+        const v = z.object({ bookId: id, score: z.number().int().min(1).max(10) }).parse(input);
+        const shelfId = await repo.quickRead(tx, userId, v.bookId, v.score, now);
+        return { shelfId };
+      }),
+    { refresh: false },
+  );
+}
+
+export interface TitleMatch {
+  line: string;
+  hits: SearchHit[];
+}
+
+/** Elenco incollato: per ogni riga i migliori risultati del catalogo (il primo è la proposta). */
+export async function matchTitles(lines: string[]): Promise<ActionResult<TitleMatch[]>> {
+  return run(
+    () =>
+      asUser(async ({ tx, userId, profile }) => {
+        // Si tolgono i segni di elenco ("- ", "1. "), non i numeri dei titoli ("1984").
+        const clean = z
+          .array(z.string().max(200))
+          .parse(lines)
+          .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").replace(/\s+[–—-]\s+/, " ").trim())
+          .filter((l) => l.length >= 2)
+          .slice(0, 40);
+        const out: TitleMatch[] = [];
+        // A gruppi di 4: veloce, senza martellare il catalogo.
+        for (let i = 0; i < clean.length; i += 4) {
+          const group = clean.slice(i, i + 4);
+          const found = await Promise.all(group.map((l) => searchCatalog(tx, l, profile.readingLanguages, 3).catch(() => [])));
+          group.forEach((line, j) => out.push({ line, hits: found[j].map((b) => toHit(b)) }));
+        }
+        const onShelf = await repo.shelfStatusByBook(tx, userId, out.flatMap((m) => m.hits.map((h) => h.id)));
+        for (const m of out)
+          for (const h of m.hits) {
+            h.shelfId = onShelf.get(h.id)?.id ?? null;
+            h.shelfStatus = onShelf.get(h.id)?.status ?? null;
+          }
+        return out;
+      }),
+    { refresh: false },
+  );
+}
+
+function toHit(b: { id: string; title: string; subtitle: string | null; authors: string[]; coverUrl: string | null; genre: string; language: string | null; publishedYear: number | null }): SearchHit {
+  return {
+    id: b.id,
+    title: b.title,
+    subtitle: b.subtitle,
+    authors: b.authors,
+    coverUrl: b.coverUrl,
+    genre: b.genre,
+    language: b.language,
+    publishedYear: b.publishedYear,
+    shelfId: null,
+    shelfStatus: null,
+  };
 }
 
 /* ------------------------------- Scaffale ------------------------------- */
@@ -165,7 +235,8 @@ export async function discover(): Promise<ActionResult<{ count: number }>> {
 }
 
 export async function dismissRec(bookId: string): Promise<ActionResult> {
-  return run(() => asUser(async ({ tx, userId, now }) => repo.dismissRecommendation(tx, userId, id.parse(bookId), now)));
+  // La scheda sparisce subito nell'interfaccia: niente ridisegno della pagina.
+  return run(() => asUser(async ({ tx, userId, now }) => repo.dismissRecommendation(tx, userId, id.parse(bookId), now)), { refresh: false });
 }
 
 export async function refreshTaste(): Promise<ActionResult> {

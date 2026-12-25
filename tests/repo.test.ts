@@ -147,3 +147,26 @@ describe("nome utente e @nome restano allineati", () => {
     await expect(withUser(db, "g1", (tx) => repo.updateProfile(tx, "g1", { handle: "paola_legge" }))).rejects.toThrow("errors.handleTaken");
   });
 });
+
+describe("voto veloce e pagina autore", () => {
+  it("un tocco: il libro va tra i Letti con voto e faccina; rivotare aggiorna senza doppioni", async () => {
+    const { db } = await createTestDb();
+    await createUser(db, "v1");
+    await withUser(db, "v1", async (tx) => {
+      await createProfile(tx, { id: "v1", name: "Vera", email: "v1@example.com" });
+      const b = await saveManualBook(tx, { title: "Il nome della rosa", author: "Umberto Eco", genre: "storico", language: "it" });
+      const id1 = await repo.quickRead(tx, "v1", b.id, 9);
+      const id2 = await repo.quickRead(tx, "v1", b.id, 7);
+      expect(id2).toBe(id1);
+      const item = await repo.getShelfItem(tx, "v1", id1);
+      expect(item).toMatchObject({ status: "letto", score: 7, mood: 4, finishedOn: null });
+      // Un libro già in Da leggere viene recensito, non duplicato (e la sfida si chiude).
+      const w = await saveManualBook(tx, { title: "Il pendolo di Foucault", author: "Umberto Eco", genre: "storico", language: "it" });
+      const row = await repo.addToShelf(tx, "v1", w.id, { status: "da_leggere" });
+      expect(await repo.quickRead(tx, "v1", w.id, 10)).toBe(row.id);
+      expect((await repo.shelfCounts(tx, "v1")).letto).toBe(2);
+      const byEco = await repo.shelfByAuthor(tx, "v1", "umberto eco");
+      expect(byEco.map((x) => x.book.title)).toEqual(["Il pendolo di Foucault", "Il nome della rosa"]);
+    });
+  });
+});

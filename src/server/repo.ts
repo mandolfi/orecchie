@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "dri
 import { books, friendships, profiles, recommendations, shelf, user } from "@/db/schema";
 import type { UserTx } from "@/db/with-user";
 import { outcome, type Outcome } from "@/domain/challenge";
+import { moodFromScore } from "@/domain/emotions";
 import { isGenre, type Genre } from "@/domain/genres";
 import { predict, quizSignal, type RatedBook } from "@/domain/predict";
 import { SEED_BY_KEY } from "@/domain/seeds";
@@ -103,7 +104,7 @@ export async function ratedBooks(tx: UserTx, userId: string): Promise<RatedBook[
   return rows.map((r) => ({ genre: isGenre(r.genre) ? r.genre : "narrativa", authors: r.authors, score: r.score! }));
 }
 
-function profileQuiz(p: Profile | null) {
+export function profileQuiz(p: Profile | null) {
   return quizSignal(p?.onboarding, (k) => SEED_BY_KEY.get(k)?.genre);
 }
 
@@ -405,4 +406,33 @@ export async function friendsFeed(tx: UserTx, userId: string, limit = 30) {
 export async function accountInfo(tx: UserTx, userId: string) {
   const [u] = await tx.select({ name: user.name, image: user.image, email: user.email }).from(user).where(eq(user.id, userId));
   return u ?? null;
+}
+
+/** I libri di un autore nella libreria dell'utente. */
+export async function shelfByAuthor(tx: UserTx, userId: string, author: string): Promise<ShelfItem[]> {
+  const rows = await tx
+    .select({ shelf, book: books })
+    .from(shelf)
+    .innerJoin(books, eq(books.id, shelf.bookId))
+    .where(and(eq(shelf.userId, userId), sql`lower(${author}) = any(select lower(a) from unnest(${books.authors}) a)`))
+    .orderBy(sql`${shelf.score} desc nulls last`, desc(shelf.addedAt));
+  return rows.map(asItem);
+}
+
+/**
+ * Voto veloce: il libro va tra i Letti con il solo voto (faccina dedotta, senza data).
+ * Se è già in libreria si aggiorna quello, tenendo emozioni, frase e data già scritte.
+ */
+export async function quickRead(tx: UserTx, userId: string, bookId: string, score: number, now = new Date()): Promise<string> {
+  const existing = (await shelfStatusByBook(tx, userId, [bookId])).get(bookId);
+  const shelfId = existing?.id ?? (await addToShelf(tx, userId, bookId, { status: "letto", finishedOn: null }, now)).id;
+  const prev = existing ? await getShelfItem(tx, userId, shelfId) : null;
+  await saveReview(
+    tx,
+    userId,
+    shelfId,
+    { mood: moodFromScore(score), emotions: prev?.emotions ?? [], score, note: prev?.note ?? null, finishedOn: prev?.finishedOn ?? null },
+    now,
+  );
+  return shelfId;
 }

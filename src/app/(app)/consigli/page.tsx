@@ -75,7 +75,15 @@ export default async function RecsPage({ searchParams }: PageProps<"/consigli">)
                   <Cover title={book.title} author={book.authors[0]} url={book.coverUrl} genre={book.genre} size="md" />
                   <div className="flex min-w-0 flex-1 flex-col">
                     <p className="font-display text-lg font-semibold leading-tight">{book.title}</p>
-                    <p className="text-sm text-muted">{book.authors.join(", ") || t("common.unknownAuthor")}</p>
+                    <p className="text-sm text-muted">
+                      {book.authors[0] ? (
+                        <Link href={`/autore/${encodeURIComponent(book.authors[0])}`} className="underline decoration-line underline-offset-4 hover:text-ink">
+                          {book.authors.slice(0, 2).join(", ")}
+                        </Link>
+                      ) : (
+                        t("common.unknownAuthor")
+                      )}
+                    </p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       <Chip>{t(`genres.${book.genre}` as never)}</Chip>
                       {book.language ? <Chip>{READING_LANGUAGES[book.language] ?? book.language}</Chip> : null}

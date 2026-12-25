@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { btn } from "@/components/ui";
@@ -34,11 +35,27 @@ export function DiscoverButton({ hasRecs }: { hasRecs: boolean }) {
   );
 }
 
-export function RecActions({ bookId }: { bookId: string }) {
+export function RecActions({ bookId, dismissable = true }: { bookId: string; dismissable?: boolean }) {
   const { t } = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
+
+  // Nascondere la scheda intera (il <li> che la contiene) quando si scarta il consiglio.
+  if (hidden) return <HideParent />;
+
+  if (added)
+    return (
+      <div className="mt-auto flex flex-wrap items-center gap-3 pt-3 text-sm">
+        <span className="font-medium text-moss">✓ {t("recs.added")}</span>
+        <Link href={`/libro/${added}`} className="text-muted underline-offset-2 hover:underline">
+          {t("search.open")}
+        </Link>
+      </div>
+    );
+
   return (
     <div className="mt-auto pt-3">
       <div className="flex flex-wrap gap-2">
@@ -48,9 +65,10 @@ export function RecActions({ bookId }: { bookId: string }) {
           className={btn.small}
           onClick={() =>
             start(async () => {
-              const r = await actions.addBook({ bookId, status: "da_leggere" });
+              // Si resta sui consigli: il libro va in Da leggere e basta.
+              const r = await actions.addBook({ bookId, status: "da_leggere", stay: true });
               if (!r.ok) setError(r.error);
-              else router.push(`/libro/${r.data.shelfId}`);
+              else setAdded(r.data.shelfId);
             })
           }
         >
@@ -59,19 +77,39 @@ export function RecActions({ bookId }: { bookId: string }) {
         <button
           type="button"
           disabled={pending}
-          className="min-h-9 px-2 text-sm text-muted hover:text-ink"
+          className={btn.small}
           onClick={() =>
             start(async () => {
-              await actions.dismissRec(bookId);
+              const r = await actions.addBook({ bookId, status: "letto", stay: true });
+              if (!r.ok) setError(r.error);
+              else router.push(`/libro/${r.data.shelfId}?recensione=1`);
             })
           }
         >
-          {t("recs.dismiss")}
+          ✓ {t("recs.alreadyRead")}
         </button>
+        {dismissable ? (
+          <button
+            type="button"
+            disabled={pending}
+            className="min-h-9 px-2 text-sm text-muted hover:text-ink"
+            onClick={() => {
+              setHidden(true);
+              void actions.dismissRec(bookId);
+            }}
+          >
+            {t("recs.dismiss")}
+          </button>
+        ) : null}
       </div>
       {error ? <p className="mt-1 text-sm text-ribbon">{error}</p> : null}
     </div>
   );
+}
+
+/** Nasconde l'elemento della lista che contiene questo componente. */
+function HideParent() {
+  return <span ref={(el) => void el?.closest("li")?.setAttribute("hidden", "")} hidden />;
 }
 
 export function StartButton({ shelfId }: { shelfId: string }) {

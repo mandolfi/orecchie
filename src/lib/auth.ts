@@ -22,6 +22,9 @@ function createAuth() {
       provider: "pg",
       schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
     }),
+    // La sessione viene tenuta anche in un cookie firmato per 5 minuti:
+    // la maggior parte delle pagine non deve chiederla al database.
+    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     // Accesso con nome utente (o email) e password, oltre a Google.
     emailAndPassword: {
       enabled: true,

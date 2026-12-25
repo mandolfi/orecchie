@@ -59,7 +59,7 @@ export default async function ReadPage({ searchParams }: PageProps<"/letti">) {
             }
           />
           {view === "muro" ? (
-            <Wall items={sorted} showScore={sort === "voto"} />
+            <Wall items={sorted} showScore={sort === "voto"} sized />
           ) : (
             <ol className="grid grid-cols-1 gap-2">
               {items.map((it, i) => (

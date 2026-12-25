@@ -39,7 +39,7 @@ export default async function FriendPage({ params, searchParams }: PageProps<"/a
             ]}
           />
           {view === "muro" ? (
-            <Wall items={read} hrefBase={null} showScore />
+            <Wall items={read} hrefBase={null} showScore sized />
           ) : (
             <ol className="grid grid-cols-1 gap-2">
               {read.map((it, i) => (

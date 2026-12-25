@@ -23,6 +23,7 @@ export function Cover({
   genre,
   size = "md",
   className = "",
+  fillHeight = false,
 }: {
   title: string;
   author?: string | null;
@@ -30,9 +31,11 @@ export function Cover({
   genre?: string | null;
   size?: keyof typeof SIZES;
   className?: string;
+  /** Riempie tutta l'altezza del contenitore invece di avere proporzioni fisse (muro a collage). */
+  fillHeight?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
-  const base = `${SIZES[size]} aspect-[2/3] shrink-0 overflow-hidden rounded-[3px] cover-shadow ${className}`;
+  const base = `${SIZES[size]} ${fillHeight ? "h-full" : "aspect-[2/3]"} shrink-0 overflow-hidden rounded-[3px] cover-shadow ${className}`;
   if (url && !failed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element

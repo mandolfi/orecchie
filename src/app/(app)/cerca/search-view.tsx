@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Cover } from "@/components/cover";
+import { QuickScore } from "@/components/quick-score";
 import { btn, Chip } from "@/components/ui";
 import { GENRES } from "@/domain/genres";
 import { READING_LANGUAGES } from "@/domain/languages";
@@ -23,6 +24,13 @@ export function SearchView({ defaultStatus, initialQuery, firstLanguage }: { def
   const [adding, startAdd] = useTransition();
   const [added, setAdded] = useState<Record<string, string>>({});
   const [manual, setManual] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  // Dopo un voto veloce si è pronti per il titolo successivo: testo selezionato, si scrive sopra.
+  const readyForNext = () => {
+    input.current?.focus();
+    input.current?.select();
+  };
 
   function search(q = query) {
     if (q.trim().length < 2) return;
@@ -68,6 +76,7 @@ export function SearchView({ defaultStatus, initialQuery, firstLanguage }: { def
         className="flex gap-2"
       >
         <input
+          ref={input}
           autoFocus
           type="search"
           value={query}
@@ -95,6 +104,8 @@ export function SearchView({ defaultStatus, initialQuery, firstLanguage }: { def
         ))}
       </div>
 
+      {status === "letto" ? <p className="mt-3 text-sm text-muted">{t("search.quickHint")}</p> : null}
+
       {error ? <p className="mt-4 rounded-xl bg-ribbon-soft px-4 py-3 text-sm text-ribbon-strong">{error}</p> : null}
 
       {hits && hits.length === 0 && !error ? <p className="mt-6 text-muted">{t("search.noResults")}</p> : null}
@@ -103,7 +114,7 @@ export function SearchView({ defaultStatus, initialQuery, firstLanguage }: { def
         {hits?.map((h) => {
           const shelfId = added[h.id] ?? h.shelfId;
           return (
-            <li key={h.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
+            <li key={h.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-3">
               <Cover title={h.title} author={h.authors[0]} url={h.coverUrl} genre={h.genre} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 font-display text-lg font-semibold leading-tight">{h.title}</p>
@@ -114,7 +125,7 @@ export function SearchView({ defaultStatus, initialQuery, firstLanguage }: { def
                   <Chip>{t(`genres.${h.genre}` as never)}</Chip>
                 </div>
               </div>
-              {shelfId ? (
+              {status === "letto" && h.shelfStatus !== "letto" ? null : shelfId ? (
                 <Link href={`/libro/${shelfId}`} className={btn.small}>
                   {added[h.id] ? `✓ ${t("search.open")}` : t("search.onShelf")}
                 </Link>
@@ -123,6 +134,14 @@ export function SearchView({ defaultStatus, initialQuery, firstLanguage }: { def
                   + {statusLabel[status]}
                 </button>
               )}
+              {status === "letto" && h.shelfStatus !== "letto" ? (
+                <div className="basis-full pl-[4.75rem]">
+                  <QuickScore bookId={h.id} onDone={readyForNext} />
+                  <button type="button" disabled={adding} onClick={() => add(h.id)} className="mt-1 text-xs text-muted underline underline-offset-2 hover:text-ink">
+                    {t("search.fullReview")}
+                  </button>
+                </div>
+              ) : null}
             </li>
           );
         })}

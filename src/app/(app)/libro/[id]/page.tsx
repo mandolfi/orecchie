@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackButton } from "@/components/back-button";
 import { Cover } from "@/components/cover";
 import { ScoreBadge } from "@/components/score";
 import { Chip } from "@/components/ui";
@@ -34,12 +36,24 @@ export default async function BookPage({ params, searchParams }: PageProps<"/lib
 
   return (
     <div className="mx-auto max-w-3xl">
+      <BackButton fallback={item.status === "letto" ? "/letti" : item.status === "in_lettura" ? "/in-lettura" : "/da-leggere"} />
       <div className="flex flex-col gap-6 sm:flex-row">
         <Cover title={b.title} author={b.authors[0]} url={b.coverUrl} genre={b.genre} size="xl" className="self-center sm:self-start" />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{b.title}</h1>
           {b.subtitle ? <p className="mt-1 text-lg text-ink-soft">{b.subtitle}</p> : null}
-          <p className="mt-2 text-muted">{b.authors.join(", ") || t("common.unknownAuthor")}</p>
+          <p className="mt-2 text-muted">
+            {b.authors.length
+              ? b.authors.map((a, i) => (
+                  <span key={a}>
+                    {i > 0 ? ", " : null}
+                    <Link href={`/autore/${encodeURIComponent(a)}`} className="underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
+                      {a}
+                    </Link>
+                  </span>
+                ))
+              : t("common.unknownAuthor")}
+          </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             <Chip>{t(`genres.${genre}`)}</Chip>
             {b.language ? <Chip>{READING_LANGUAGES[b.language] ?? b.language}</Chip> : null}
