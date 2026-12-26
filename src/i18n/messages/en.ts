@@ -218,6 +218,8 @@ export const en: Dict = {
     open: "Open",
   },
   book: {
+    readSynopsis: "Read the synopsis",
+    noDescription: "No synopsis available in the catalogue.",
     pages: "{n} pages",
     published: "Published in {year}",
     language: "Language: {lang}",
@@ -329,6 +331,19 @@ export const en: Dict = {
     more: "More of their books",
     moreHint: "In order of how much the system thinks you'll like them.",
     none: "No other books of theirs found in the catalogue.",
+  },
+  invite: {
+    title: "@{handle} invites you to Orecchie",
+    text: "The books you've read, the ones you will, and what they left you with. Free.",
+    signUp: "Build your shelf",
+    haveAccount: "I already have an account",
+    boxTitle: "Invite a friend",
+    boxText: "Send your link: whoever opens it can add you as a friend.",
+    copy: "Copy link",
+    share: "Share…",
+    mailSubject: "Join me on Orecchie",
+    message: "I keep the books I read on Orecchie. Join me so we can swap picks: {url}",
+    pending: "@{handle} invited you: add them as a friend",
   },
   calendar: {
     title: "Calendar",

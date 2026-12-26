@@ -216,6 +216,8 @@ export const it = {
     open: "Apri",
   },
   book: {
+    readSynopsis: "Leggi la trama",
+    noDescription: "Trama non disponibile in catalogo.",
     pages: "{n} pagine",
     published: "Pubblicato nel {year}",
     language: "Lingua: {lang}",
@@ -327,6 +329,19 @@ export const it = {
     more: "Altri suoi libri",
     moreHint: "In ordine di quanto il sistema pensa che ti piaceranno.",
     none: "Nessun altro suo libro trovato nel catalogo.",
+  },
+  invite: {
+    title: "@{handle} ti invita su Orecchie",
+    text: "I libri che hai letto, quelli che leggerai e cosa ti hanno lasciato. Gratis.",
+    signUp: "Crea il tuo scaffale",
+    haveAccount: "Ho già un account",
+    boxTitle: "Invita un amico",
+    boxText: "Manda il tuo link: chi lo apre può chiederti l'amicizia.",
+    copy: "Copia il link",
+    share: "Condividi…",
+    mailSubject: "Vieni su Orecchie",
+    message: "Tengo su Orecchie i libri che leggo. Vieni anche tu, così ci scambiamo i consigli: {url}",
+    pending: "@{handle} ti ha invitato: aggiungi agli amici",
   },
   calendar: {
     title: "Calendario",

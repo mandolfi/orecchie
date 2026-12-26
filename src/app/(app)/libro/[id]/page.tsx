@@ -10,6 +10,7 @@ import { emotionsFor, MOODS } from "@/domain/emotions";
 import { isGenre } from "@/domain/genres";
 import { READING_LANGUAGES } from "@/domain/languages";
 import { reasonText } from "@/components/reason";
+import { ensureDescription } from "@/server/catalog";
 import { asOnboardedUser } from "@/server/context";
 import * as repo from "@/server/repo";
 import { BetPanel, BookActions, ReviewForm } from "./book-client";
@@ -18,12 +19,11 @@ export default async function BookPage({ params, searchParams }: PageProps<"/lib
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const data = await asOnboardedUser(async ({ tx, userId, t, locale, today }) => ({
-    item: await repo.getShelfItem(tx, userId, id),
-    t,
-    locale,
-    today,
-  }));
+  const data = await asOnboardedUser(async ({ tx, userId, t, locale, today }) => {
+    const item = await repo.getShelfItem(tx, userId, id);
+    if (item) item.book = await ensureDescription(tx, item.book);
+    return { item, t, locale, today };
+  });
   const { item, t, locale, today } = data;
   if (!item) notFound();
   const b = item.book;

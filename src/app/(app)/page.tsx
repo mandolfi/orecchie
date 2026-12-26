@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { tally } from "@/domain/challenge";
 import { authorsOf, Wall } from "@/components/book-bits";
 import { Cover } from "@/components/cover";
@@ -6,6 +7,8 @@ import { ScoreBadge } from "@/components/score";
 import { btn, Empty, Section } from "@/components/ui";
 import { SparkIcon } from "@/components/icons";
 import { formatLong } from "@/domain/dates";
+import { HANDLE_RE } from "@/domain/handle";
+import { INVITE_COOKIE } from "@/domain/invite";
 import { asOnboardedUser } from "@/server/context";
 import * as repo from "@/server/repo";
 
@@ -27,6 +30,7 @@ export default async function HomePage() {
     return { name: profile.displayName.split(" ")[0], reading, recent, counts, score, openCount: open.length, t, locale };
   });
   const { t, locale } = data;
+  const invitedBy = (await cookies()).get(INVITE_COOKIE)?.value ?? "";
 
   return (
     <div>
@@ -42,6 +46,12 @@ export default async function HomePage() {
           {t("home.helpMe")}
         </Link>
       </div>
+
+      {HANDLE_RE.test(invitedBy) ? (
+        <Link href="/amici" className="mt-6 block rounded-2xl border border-ribbon/40 bg-ribbon-soft/60 p-4 font-semibold">
+          {t("invite.pending", { handle: invitedBy })} →
+        </Link>
+      ) : null}
 
       <Section title={t("home.readingNow")}>
         {data.reading.length === 0 ? (

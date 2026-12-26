@@ -1,12 +1,16 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Cover } from "@/components/cover";
 import { ScoreBadge } from "@/components/score";
 import { Empty, PageTitle, Section } from "@/components/ui";
 import { MOODS } from "@/domain/emotions";
+import { HANDLE_RE } from "@/domain/handle";
+import { INVITE_COOKIE } from "@/domain/invite";
 import { pageTitle } from "@/i18n/server";
 import { asOnboardedUser } from "@/server/context";
 import * as repo from "@/server/repo";
 import { AddFriend, CopyHandle, FriendButtons } from "./friends-client";
+import { InviteFriends, PendingInvite } from "./invite";
 
 export const generateMetadata = () => pageTitle("friends.title");
 
@@ -26,6 +30,9 @@ export default async function FriendsPage() {
     friends: await repo.listFriends(tx, userId),
     feed: await repo.friendsFeed(tx, userId),
   }));
+  const invitedBy = (await cookies()).get(INVITE_COOKIE)?.value ?? "";
+  // Si propone solo se non è il proprio link e non c'è già un'amicizia o una richiesta.
+  const showInvite = HANDLE_RE.test(invitedBy) && invitedBy !== handle && !friends.some((f) => f.handle === invitedBy);
   const incoming = friends.filter((f) => f.status === "in_attesa" && f.direction === "in");
   const outgoing = friends.filter((f) => f.status === "in_attesa" && f.direction === "out");
   const accepted = friends.filter((f) => f.status === "accettata");
@@ -33,6 +40,8 @@ export default async function FriendsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageTitle sub={<>{t("friends.yourHandle", { handle })} <CopyHandle handle={handle} /></>}>{t("friends.title")}</PageTitle>
+      {showInvite ? <PendingInvite handle={invitedBy} /> : null}
+      <InviteFriends handle={handle} />
       <AddFriend />
 
       {incoming.length ? (

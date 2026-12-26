@@ -45,9 +45,13 @@ export default async function AuthorPage({ params }: PageProps<"/autore/[nome]">
           <ul className="grid grid-cols-1 gap-3">
             {data.others.map(({ book, prediction }) => (
               <li key={book.id} className="flex gap-4 rounded-2xl border border-line bg-card p-4">
-                <Cover title={book.title} author={book.authors[0]} url={book.coverUrl} genre={book.genre} size="sm" />
+                <Link href={`/scheda/${book.id}`} className="self-start" aria-label={book.title}>
+                  <Cover title={book.title} author={book.authors[0]} url={book.coverUrl} genre={book.genre} size="sm" />
+                </Link>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <p className="font-display text-lg font-semibold leading-tight">{book.title}</p>
+                  <Link href={`/scheda/${book.id}`} className="font-display text-lg font-semibold leading-tight hover:underline">
+                    {book.title}
+                  </Link>
                   <div className="mt-1 flex flex-wrap gap-1">
                     <Chip>{t(`genres.${book.genre}` as never)}</Chip>
                     {book.language ? <Chip>{READING_LANGUAGES[book.language] ?? book.language}</Chip> : null}

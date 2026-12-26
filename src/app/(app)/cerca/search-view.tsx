@@ -115,9 +115,13 @@ export function SearchView({ defaultStatus, initialQuery, firstLanguage }: { def
           const shelfId = added[h.id] ?? h.shelfId;
           return (
             <li key={h.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-3">
-              <Cover title={h.title} author={h.authors[0]} url={h.coverUrl} genre={h.genre} size="sm" />
+              <Link href={`/scheda/${h.id}`} aria-label={h.title}>
+                <Cover title={h.title} author={h.authors[0]} url={h.coverUrl} genre={h.genre} size="sm" />
+              </Link>
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 font-display text-lg font-semibold leading-tight">{h.title}</p>
+                <Link href={`/scheda/${h.id}`} className="line-clamp-2 font-display text-lg font-semibold leading-tight hover:underline">
+                  {h.title}
+                </Link>
                 <p className="truncate text-sm text-muted">{h.authors.join(", ") || t("common.unknownAuthor")}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {h.language ? <Chip>{READING_LANGUAGES[h.language] ?? h.language}</Chip> : null}

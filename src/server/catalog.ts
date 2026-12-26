@@ -166,3 +166,31 @@ export async function getBooks(tx: UserTx, ids: readonly string[]): Promise<Book
   if (ids.length === 0) return [];
   return tx.select().from(books).where(inArray(books.id, [...ids]));
 }
+
+/**
+ * La trama di un libro. Se manca (tipico dei risultati di Open Library) la si cerca una volta:
+ * prima su Google Books nella lingua dell'edizione, poi nella scheda dell'opera su Open Library.
+ */
+export async function ensureDescription(tx: UserTx, book: Book): Promise<Book> {
+  if (book.description) return book;
+  let description: string | null = null;
+  try {
+    const author = book.authors[0] ?? "";
+    const q = `intitle:${book.title} ${author ? `inauthor:${author}` : ""}`.trim();
+    const want = dedupeKey(book).split("|")[1];
+    const found = (await searchGoogle(q, book.language, 5)).filter((b) => b.description && (!want || dedupeKey(b).split("|")[1] === want));
+    description = found[0]?.description ?? null;
+    if (!description && book.source === "openlibrary") {
+      const work = (await getJson(`https://openlibrary.org/works/${encodeURIComponent(book.sourceId)}.json`)) as {
+        description?: string | { value?: string };
+      };
+      const d = typeof work.description === "string" ? work.description : work.description?.value;
+      description = d?.slice(0, 4000) || null;
+    }
+  } catch (e) {
+    console.warn(`Trama non trovata per ${book.id}`, String(e));
+  }
+  if (!description) return book;
+  await tx.update(books).set({ description }).where(eq(books.id, book.id));
+  return { ...book, description };
+}

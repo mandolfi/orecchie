@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
 // Pagine pubbliche: presentazione, accesso, recupero password.
-const PUBLIC = ["/scopri", "/login", "/password-dimenticata", "/reimposta-password"];
+const PUBLIC = ["/scopri", "/login", "/password-dimenticata", "/reimposta-password", "/invito"];
 
 // Controllo veloce: senza cookie di sessione si vede la presentazione (sulla home) o si va al login.
 // La verifica vera della sessione avviene nelle pagine (requireUser).

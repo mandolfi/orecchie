@@ -72,9 +72,13 @@ export default async function RecsPage({ searchParams }: PageProps<"/consigli">)
             <ul className="mt-6 grid gap-3">
               {data.recs.map(({ rec, book }) => (
                 <li key={rec.id} className="flex gap-4 rounded-2xl border border-line bg-card p-4">
-                  <Cover title={book.title} author={book.authors[0]} url={book.coverUrl} genre={book.genre} size="md" />
+                  <Link href={`/scheda/${book.id}`} className="self-start" aria-label={book.title}>
+                    <Cover title={book.title} author={book.authors[0]} url={book.coverUrl} genre={book.genre} size="md" />
+                  </Link>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="font-display text-lg font-semibold leading-tight">{book.title}</p>
+                    <Link href={`/scheda/${book.id}`} className="font-display text-lg font-semibold leading-tight hover:underline">
+                      {book.title}
+                    </Link>
                     <p className="text-sm text-muted">
                       {book.authors[0] ? (
                         <Link href={`/autore/${encodeURIComponent(book.authors[0])}`} className="underline decoration-line underline-offset-4 hover:text-ink">
@@ -90,6 +94,9 @@ export default async function RecsPage({ searchParams }: PageProps<"/consigli">)
                       {rec.origin === "ai" ? <Chip className="bg-gold-soft text-gold">✦ {t("recs.aiBadge")}</Chip> : null}
                     </div>
                     <p className="mt-2 text-sm text-ink-soft">{rec.reason}</p>
+                    <Link href={`/scheda/${book.id}`} className="mt-1 self-start text-sm font-medium text-ribbon hover:underline">
+                      {t("book.readSynopsis")} →
+                    </Link>
                     <RecActions bookId={book.id} />
                   </div>
                 </li>

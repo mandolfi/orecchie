@@ -218,6 +218,8 @@ export const de: Dict = {
     open: "Öffnen",
   },
   book: {
+    readSynopsis: "Inhalt lesen",
+    noDescription: "Keine Inhaltsangabe im Katalog.",
     pages: "{n} Seiten",
     published: "Erschienen {year}",
     language: "Sprache: {lang}",
@@ -329,6 +331,19 @@ export const de: Dict = {
     more: "Weitere Bücher",
     moreHint: "Sortiert danach, wie gut sie dir laut System gefallen werden.",
     none: "Keine weiteren Bücher im Katalog gefunden.",
+  },
+  invite: {
+    title: "@{handle} lädt dich zu Orecchie ein",
+    text: "Die Bücher, die du gelesen hast, die du lesen wirst und was sie dir gegeben haben. Kostenlos.",
+    signUp: "Dein Regal anlegen",
+    haveAccount: "Ich habe schon ein Konto",
+    boxTitle: "Lade Freunde ein",
+    boxText: "Schick deinen Link: Wer ihn öffnet, kann dir eine Freundschaftsanfrage senden.",
+    copy: "Link kopieren",
+    share: "Teilen…",
+    mailSubject: "Komm zu Orecchie",
+    message: "Auf Orecchie halte ich fest, was ich lese. Komm dazu, dann tauschen wir Tipps: {url}",
+    pending: "@{handle} hat dich eingeladen: als Freund hinzufügen",
   },
   calendar: {
     title: "Kalender",
