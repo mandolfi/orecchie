@@ -11,6 +11,7 @@ import { HANDLE_RE } from "@/domain/handle";
 import { INVITE_COOKIE } from "@/domain/invite";
 import { asOnboardedUser } from "@/server/context";
 import * as repo from "@/server/repo";
+import * as social from "@/server/social";
 
 export default async function HomePage() {
   const data = await asOnboardedUser(async ({ tx, userId, profile, t, locale }) => {
@@ -27,7 +28,8 @@ export default async function HomePage() {
     const score = tally(
       bets.map((b) => ({ userPrediction: b.userPrediction!, systemPrediction: b.systemPrediction!, score: b.score! })),
     );
-    return { name: profile.displayName.split(" ")[0], reading, recent, counts, score, openCount: open.length, t, locale };
+    const suggested = (await social.receivedSuggestions(tx, userId)).length;
+    return { name: profile.displayName.split(" ")[0], reading, recent, counts, score, openCount: open.length, t, locale, suggested };
   });
   const { t, locale } = data;
   const invitedBy = (await cookies()).get(INVITE_COOKIE)?.value ?? "";
@@ -50,6 +52,12 @@ export default async function HomePage() {
       {HANDLE_RE.test(invitedBy) ? (
         <Link href="/amici" className="mt-6 block rounded-2xl border border-ribbon/40 bg-ribbon-soft/60 p-4 font-semibold">
           {t("invite.pending", { handle: invitedBy })} →
+        </Link>
+      ) : null}
+
+      {data.suggested ? (
+        <Link href="/amici" className="mt-6 block rounded-2xl border border-ribbon/40 bg-ribbon-soft/60 p-4 font-semibold">
+          💌 {t("social.homeSuggested", { n: data.suggested })} →
         </Link>
       ) : null}
 

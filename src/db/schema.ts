@@ -232,3 +232,44 @@ export const friendships = pgTable(
   },
   (t) => [uniqueIndex("friendships_pair_uq").on(t.requesterId, t.addresseeId)],
 );
+
+/** "Te lo consiglio": un libro mandato da un amico a un altro, con due parole. */
+export const suggestions = pgTable(
+  "suggestions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fromId: text("from_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toId: text("to_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    bookId: uuid("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    message: text("message"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("suggestions_uq").on(t.fromId, t.toId, t.bookId), index("suggestions_to_idx").on(t.toId)],
+);
+
+/** Scommessa sull'amico: che voto darà al libro che sta leggendo. Si scrive una volta sola. */
+export const friendBets = pgTable(
+  "friend_bets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bettorId: text("bettor_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    targetId: text("target_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    bookId: uuid("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    guess: smallint("guess").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("friend_bets_uq").on(t.bettorId, t.targetId, t.bookId)],
+);

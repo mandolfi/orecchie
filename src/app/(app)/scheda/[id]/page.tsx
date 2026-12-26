@@ -10,6 +10,8 @@ import { READING_LANGUAGES } from "@/domain/languages";
 import { ensureDescription, getBooks } from "@/server/catalog";
 import { asOnboardedUser } from "@/server/context";
 import * as repo from "@/server/repo";
+import * as social from "@/server/social";
+import { SuggestButton } from "@/components/suggest-button";
 import { RecActions } from "../../consigli/recs-client";
 
 /** Scheda di un libro che non è ancora in libreria (dai consigli, dalla ricerca, dalla pagina autore). */
@@ -18,12 +20,13 @@ export default async function BookPreviewPage({ params }: PageProps<"/scheda/[id
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const data = await asOnboardedUser(async ({ tx, userId, t }) => {
     const [found] = await getBooks(tx, [id]);
-    if (!found) return { t, shelfId: null, book: null, prediction: null, reason: null };
+    if (!found) return { t, shelfId: null, book: null, prediction: null, reason: null, friends: [] };
     const onShelf = (await repo.shelfStatusByBook(tx, userId, [id])).get(id);
-    if (onShelf) return { t, shelfId: onShelf.id, book: null, prediction: null, reason: null };
+    if (onShelf) return { t, shelfId: onShelf.id, book: null, prediction: null, reason: null, friends: [] };
     const book = await ensureDescription(tx, found);
     const rec = (await repo.activeRecommendations(tx, userId)).find((r) => r.book.id === id);
-    return { t, shelfId: null, book, prediction: await repo.predictFor(tx, userId, book), reason: rec?.rec.reason ?? null };
+    const friends = (await social.acceptedFriends(tx, userId)).map((f) => ({ userId: f.userId, displayName: f.displayName }));
+    return { t, shelfId: null, book, prediction: await repo.predictFor(tx, userId, book), reason: rec?.rec.reason ?? null, friends };
   });
   if (data.shelfId) redirect(`/libro/${data.shelfId}`);
   const { t, book: b, prediction } = data;
@@ -57,6 +60,7 @@ export default async function BookPreviewPage({ params }: PageProps<"/scheda/[id
             {b.pageCount ? <Chip>{t("book.pages", { n: b.pageCount })}</Chip> : null}
           </div>
           <RecActions bookId={b.id} dismissable={false} />
+          <SuggestButton bookId={b.id} friends={data.friends} />
         </div>
       </div>
 

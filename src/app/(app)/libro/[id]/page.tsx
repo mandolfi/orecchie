@@ -5,6 +5,7 @@ import { Cover } from "@/components/cover";
 import { ScoreBadge } from "@/components/score";
 import { Chip } from "@/components/ui";
 import { outcome } from "@/domain/challenge";
+import { betResult } from "@/domain/social";
 import { formatLong } from "@/domain/dates";
 import { emotionsFor, MOODS } from "@/domain/emotions";
 import { isGenre } from "@/domain/genres";
@@ -13,6 +14,8 @@ import { reasonText } from "@/components/reason";
 import { ensureDescription } from "@/server/catalog";
 import { asOnboardedUser } from "@/server/context";
 import * as repo from "@/server/repo";
+import * as social from "@/server/social";
+import { SuggestButton } from "@/components/suggest-button";
 import { BetPanel, BookActions, ReviewForm } from "./book-client";
 
 export default async function BookPage({ params, searchParams }: PageProps<"/libro/[id]">) {
@@ -22,7 +25,10 @@ export default async function BookPage({ params, searchParams }: PageProps<"/lib
   const data = await asOnboardedUser(async ({ tx, userId, t, locale, today }) => {
     const item = await repo.getShelfItem(tx, userId, id);
     if (item) item.book = await ensureDescription(tx, item.book);
-    return { item, t, locale, today };
+    const friends = item ? await social.acceptedFriends(tx, userId) : [];
+    // Le scommesse degli amici su di me si vedono solo dopo il mio voto (lo impone anche il database).
+    const bets = item?.score != null ? (await social.friendBetList(tx, userId)).filter((b) => !b.mine && b.book.id === item.bookId) : [];
+    return { item, t, locale, today, friends, bets };
   });
   const { item, t, locale, today } = data;
   if (!item) notFound();
@@ -61,6 +67,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/lib
             {b.pageCount ? <Chip>{t("book.pages", { n: b.pageCount })}</Chip> : null}
           </div>
           <BookActions shelfId={item.id} status={item.status} />
+          <SuggestButton bookId={item.bookId} friends={data.friends.map((f) => ({ userId: f.userId, displayName: f.displayName }))} />
           {item.status === "in_lettura" && item.startedOn ? (
             <p className="mt-2 text-sm text-muted">{t("library.startedOn", { date: formatLong(item.startedOn, locale) })}</p>
           ) : null}
@@ -90,6 +97,16 @@ export default async function BookPage({ params, searchParams }: PageProps<"/lib
           ) : null}
           {item.note ? <blockquote className="mt-4 border-l-2 border-ribbon pl-3 font-display text-lg italic">“{item.note}”</blockquote> : null}
         </section>
+      ) : null}
+
+      {data.bets.length ? (
+        <ul className="mt-4 grid gap-1 rounded-2xl bg-gold-soft p-4 text-sm">
+          {data.bets.map((bet) => (
+            <li key={bet.id}>
+              🎯 {t("social.betOnMe", { name: bet.otherName, guess: bet.guess })} · <strong>{t(`social.result_${betResult(bet.guess, item.score!)}`)}</strong>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {item.systemPrediction != null ? (

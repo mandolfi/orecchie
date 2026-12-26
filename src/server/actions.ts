@@ -18,6 +18,7 @@ import { asUser } from "./context";
 import { CatalogUnavailable, resolveSeed, saveManualBook, searchCatalog } from "./catalog";
 import { discoverBooks, tasteSummary } from "./recommend";
 import * as repo from "./repo";
+import * as social from "./social";
 
 /*
  * Server action chiamate dall'interfaccia. Validano l'input, girano come
@@ -370,4 +371,31 @@ export async function acceptFriend(friendshipId: string): Promise<ActionResult> 
 
 export async function removeFriend(friendshipId: string): Promise<ActionResult> {
   return run(() => asUser(async ({ tx }) => repo.removeFriend(tx, id.parse(friendshipId))));
+}
+
+/* -------------------------------- Social -------------------------------- */
+
+export async function sendSuggestion(friendIds: string[], bookId: string, message: string): Promise<ActionResult> {
+  return run(
+    () =>
+      asUser(async ({ tx, userId }) => {
+        const v = z
+          .object({ friendIds: z.array(z.string()).min(1).max(50), bookId: id, message: z.string().trim().max(140) })
+          .parse({ friendIds, bookId, message });
+        for (const friend of v.friendIds) await social.sendSuggestion(tx, userId, friend, v.bookId, v.message || null);
+      }),
+    { refresh: false },
+  );
+}
+
+export async function dismissSuggestion(suggestionId: string): Promise<ActionResult> {
+  return run(() => asUser(async ({ tx, userId, now }) => social.dismissSuggestion(tx, userId, id.parse(suggestionId), now)));
+}
+
+export async function placeFriendBet(targetId: string, bookId: string, guess: number): Promise<ActionResult> {
+  return run(() =>
+    asUser(async ({ tx, userId }) =>
+      social.placeFriendBet(tx, userId, z.string().max(100).parse(targetId), id.parse(bookId), z.number().int().min(1).max(10).parse(guess)),
+    ),
+  );
 }

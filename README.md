@@ -9,6 +9,8 @@ Reading list personale e sociale.
 - **Quiz iniziale**: 10 domande × 4 libri famosi, adattive; le lingue di lettura in ordine di preferenza guidano ricerca e consigli.
 - **Calendario**, **I tuoi gusti**, **Amici** (richieste di amicizia, muro e classifica degli amici, cosa leggono),
   **sfondo per il telefono** con tutte le copertine.
+- **Tra amici**: link d'invito, "Te lo consiglio", affinità di gusti, scommessa sul voto dell'amico. **Il tuo anno**: riepilogo da condividere come immagine.
+- **Stato**: sviluppo chiuso al 26/12/2026.
 
 ## Stack
 

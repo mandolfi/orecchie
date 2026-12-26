@@ -23,6 +23,7 @@ const MORE: Item[] = [
   { href: "/calendario", label: "nav.calendar", icon: CalendarIcon, match: ["/calendario"] },
   { href: "/sfida", label: "nav.challenge", icon: DuelIcon, match: ["/sfida"] },
   { href: "/gusti", label: "nav.taste", icon: HeartIcon, match: ["/gusti"] },
+  { href: "/riepilogo", label: "nav.recap", icon: SparkIcon, match: ["/riepilogo"] },
   { href: "/impostazioni", label: "nav.settings", icon: GearIcon, match: ["/impostazioni"] },
 ];
 

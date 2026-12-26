@@ -9,6 +9,10 @@ import { INVITE_COOKIE } from "@/domain/invite";
 import { pageTitle } from "@/i18n/server";
 import { asOnboardedUser } from "@/server/context";
 import * as repo from "@/server/repo";
+import * as social from "@/server/social";
+import { betResult } from "@/domain/social";
+import { RecActions } from "../consigli/recs-client";
+import { DismissSuggestion } from "./social-client";
 import { AddFriend, CopyHandle, FriendButtons } from "./friends-client";
 import { InviteFriends, PendingInvite } from "./invite";
 
@@ -24,7 +28,9 @@ function Avatar({ url, name }: { url: string | null; name: string }) {
 }
 
 export default async function FriendsPage() {
-  const { t, handle, friends, feed } = await asOnboardedUser(async ({ tx, userId, t, profile }) => ({
+  const { t, handle, friends, feed, suggested, bets } = await asOnboardedUser(async ({ tx, userId, t, profile }) => ({
+    suggested: await social.receivedSuggestions(tx, userId),
+    bets: await social.friendBetList(tx, userId),
     t,
     handle: profile.handle,
     friends: await repo.listFriends(tx, userId),
@@ -55,6 +61,50 @@ export default async function FriendsPage() {
                   <p className="text-sm text-muted">@{f.handle}</p>
                 </div>
                 <FriendButtons friendshipId={f.friendshipId} kind="incoming" />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      {suggested.length ? (
+        <Section title={t("social.inbox")}>
+          <ul className="grid grid-cols-1 gap-3">
+            {suggested.map((s) => (
+              <li key={s.id} className="flex gap-4 rounded-2xl border border-line bg-card p-4">
+                <Link href={`/scheda/${s.book.id}`} className="self-start" aria-label={s.book.title}>
+                  <Cover title={s.book.title} author={s.book.authors[0]} url={s.book.coverUrl} genre={s.book.genre} size="sm" />
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <p className="text-sm text-muted">{t("social.from", { name: s.from.displayName })}</p>
+                  <Link href={`/scheda/${s.book.id}`} className="font-display text-lg font-semibold leading-tight hover:underline">
+                    {s.book.title}
+                  </Link>
+                  <p className="text-sm text-muted">{s.book.authors[0] ?? ""}</p>
+                  {s.message ? <p className="mt-1 font-display italic text-ink-soft">“{s.message}”</p> : null}
+                  <RecActions bookId={s.book.id} dismissable={false} />
+                  <DismissSuggestion id={s.id} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      {bets.length ? (
+        <Section title={t("social.bets")}>
+          <ul className="grid grid-cols-1 gap-2">
+            {bets.map((b) => (
+              <li key={b.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
+                <Cover title={b.book.title} author={b.book.authors[0]} url={b.book.coverUrl} genre={b.book.genre} size="xs" />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="truncate font-semibold">{b.book.title}</p>
+                  <p className="text-muted">
+                    {t(b.mine ? "social.betMine" : "social.betOnMe", { name: b.otherName, guess: b.guess })}
+                    {b.score != null ? ` · ${t("social.realScore", { score: b.score })}` : ` · ${t("challenge.open")}`}
+                  </p>
+                </div>
+                {b.score != null ? <span className="shrink-0 text-sm font-semibold">{t(`social.result_${betResult(b.guess, b.score)}`)}</span> : null}
               </li>
             ))}
           </ul>
